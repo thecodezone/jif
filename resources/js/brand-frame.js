@@ -15,6 +15,8 @@ function initBrandFrames() {
 
 		target.parentNode.insertBefore( wrap, target );
 
+		// Normally Theme::wrap_brand_frame() has already built this markup on
+		// the server; this is the fallback for frames it did not wrap.
 		// The ring itself is drawn entirely in CSS (see brand-frame.css).
 		var spin = document.createElement( 'span' );
 		spin.className = 'brand-frame-wrap__spin';

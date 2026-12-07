@@ -34,6 +34,7 @@ class Theme {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_styles' ) );
 		add_action( 'wp_head', array( $this, 'inline_critical_css' ), 1 );
 		add_action( 'enqueue_block_assets', array( $this, 'enqueue_editor_styles' ) );
+		add_filter( 'render_block', array( $this, 'wrap_brand_frame' ), 10, 2 );
 
 		// Also run it on instantiation if not already done, in case the theme was already active.
 		$this->maybe_migrate_mods();
@@ -104,6 +105,33 @@ class Theme {
 		}
 
 		echo '<style id="jif-theme-critical-css">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+
+	/**
+	 * Wrap any block with the brand-frame class in the spinning ring markup.
+	 *
+	 * Done on the server so the circle and ring are in the page from first
+	 * paint: script optimisers (e.g. Hummingbird's delayed JS) can hold back
+	 * brand-frame.js until the visitor interacts, which left a square image
+	 * and no ring until then. brand-frame.js skips anything already wrapped.
+	 *
+	 * @param string $html  Rendered block HTML.
+	 * @param array  $block Parsed block.
+	 * @return string
+	 */
+	public function wrap_brand_frame( $html, $block ): string {
+		$class_name = $block['attrs']['className'] ?? '';
+
+		if ( ! is_string( $html ) || '' === $html || ! in_array( 'brand-frame', preg_split( '/\s+/', (string) $class_name ), true ) ) {
+			return (string) $html;
+		}
+
+		$pieces = str_repeat( '<span class="brand-frame-wrap__piece"></span>', 10 );
+
+		return '<div class="brand-frame-wrap">'
+			. $html
+			. '<span class="brand-frame-wrap__frame" aria-hidden="true"><span class="brand-frame-wrap__spin">' . $pieces . '</span></span>'
+			. '</div>';
 	}
 
 	/**

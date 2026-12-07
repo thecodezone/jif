@@ -21,6 +21,7 @@
 	/* The trail behind the arrowhead: five arrows, the lead one gold, each
 	 * separated by an arrow-shaped cutout, in arrow-lengths. */
 	--brand-frame-accent-color: var(--theme-palette-color-10, #c6a532);
+	--brand-frame-cutout-color: var(--theme-palette-color-1, #0c1488); /* navy, so cutouts read over light photos too */
 	--brand-frame-trail-step: 1.2;    /* length of each solid arrow */
 	--brand-frame-trail-gap: 0.7;     /* width of each cutout */
 
@@ -33,8 +34,13 @@
 	overflow: hidden;
 }
 
-.brand-frame-wrap .stk-img-wrapper {
-
+/* Crop the image itself to a circle too, so it is round even before (or
+ * without) the wrapper. */
+.brand-frame,
+.brand-frame .stk-img-wrapper,
+.brand-frame img {
+	border-radius: 50%;
+	overflow: hidden;
 }
 
 .brand-frame-wrap .stk-img {
@@ -112,6 +118,10 @@
 /* The ring itself: the band, faded along its length and stopped short of the
  * arrow trail. It spins with the ring, so the fade turns with it. */
 .brand-frame-wrap__spin::before {
+	/* No autoprefixing: its -webkit-mask-composite translation of a layered
+	 * list is wrong (it appends an extra xor), and every browser that supports
+	 * these masks takes the unprefixed properties. */
+	/* autoprefixer: off */
 	--_body: calc(360deg - var(--brand-frame-notch-size) - var(--_trail));
 	mask:
 		conic-gradient(
@@ -128,6 +138,10 @@
  * (reaching a degree back into the band so there is no seam) and to the
  * band's width. */
 .brand-frame-wrap__spin::after {
+	/* No autoprefixing: its -webkit-mask-composite translation of a layered
+	 * list is wrong (it appends an extra xor), and every browser that supports
+	 * these masks takes the unprefixed properties. */
+	/* autoprefixer: off */
 	--_tip: var(--_head);
 	mask:
 		var(--_band),
@@ -142,6 +156,10 @@
  * its own sector of the band, less the tail wedge, keeping only the head
  * wedge within the head's sector. */
 .brand-frame-wrap__piece {
+	/* No autoprefixing: its -webkit-mask-composite translation of a layered
+	 * list is wrong (it appends an extra xor), and every browser that supports
+	 * these masks takes the unprefixed properties. */
+	/* autoprefixer: off */
 	--_to: calc(var(--_start) - var(--_s) * var(--_step) - var(--_g) * var(--_gap)); /* base of the point */
 	--_from: calc(var(--_to) - var(--_len));                                       /* tips of the V */
 	--_ht: calc(var(--_to) + var(--_depth));
@@ -170,19 +188,21 @@
 	mask-composite: intersect, intersect, intersect, add, add;
 }
 
-/* From the arrowhead back: the gold arrow, a clear cutout, then white
- * arrows with cutouts between them, clear at first and then filling in a
- * quarter more each time, fading into the solid ring. */
+/* From the arrowhead back: the gold arrow, then white arrows with navy
+ * cutouts between them. The cutouts are filled with navy rather than left
+ * see-through, so they read over a light photo as well as a dark one: solid
+ * at first, then fading a quarter each time into the solid ring. */
+.brand-frame-wrap__piece:nth-child(2n) { --_len: var(--_gap); background: var(--brand-frame-cutout-color); }
 .brand-frame-wrap__piece:nth-child(1)  { --_s: 0; --_g: 0; background: var(--brand-frame-accent-color); }
-.brand-frame-wrap__piece:nth-child(2)  { --_s: 1; --_g: 0; --_len: var(--_gap); opacity: 0; }
+.brand-frame-wrap__piece:nth-child(2)  { --_s: 1; --_g: 0; }
 .brand-frame-wrap__piece:nth-child(3)  { --_s: 1; --_g: 1; }
-.brand-frame-wrap__piece:nth-child(4)  { --_s: 2; --_g: 1; --_len: var(--_gap); opacity: 0; }
+.brand-frame-wrap__piece:nth-child(4)  { --_s: 2; --_g: 1; }
 .brand-frame-wrap__piece:nth-child(5)  { --_s: 2; --_g: 2; }
-.brand-frame-wrap__piece:nth-child(6)  { --_s: 3; --_g: 2; --_len: var(--_gap); opacity: .25; }
+.brand-frame-wrap__piece:nth-child(6)  { --_s: 3; --_g: 2; opacity: .75; }
 .brand-frame-wrap__piece:nth-child(7)  { --_s: 3; --_g: 3; }
-.brand-frame-wrap__piece:nth-child(8)  { --_s: 4; --_g: 3; --_len: var(--_gap); opacity: .5; }
+.brand-frame-wrap__piece:nth-child(8)  { --_s: 4; --_g: 3; opacity: .5; }
 .brand-frame-wrap__piece:nth-child(9)  { --_s: 4; --_g: 4; }
-.brand-frame-wrap__piece:nth-child(10) { --_s: 5; --_g: 4; --_len: var(--_gap); opacity: .75; }
+.brand-frame-wrap__piece:nth-child(10) { --_s: 5; --_g: 4; opacity: .25; }
 
 .brand-frame-wrap .brand-frame {
 	position: relative;

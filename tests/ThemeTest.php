@@ -82,7 +82,7 @@ class ThemeTest extends TestCase {
 		$theme = new Theme( $vite );
 
 		Functions\expect( 'get_template_directory_uri' )->once()->andReturn( 'https://example.com/parent' );
-		Functions\expect( 'get_stylesheet_directory_uri' )->times( 2 )->andReturn( 'https://example.com/child' );
+		Functions\expect( 'get_stylesheet_directory_uri' )->once()->andReturn( 'https://example.com/child' );
 
 		Functions\expect( 'wp_enqueue_style' )
 			->once()
@@ -97,9 +97,8 @@ class ThemeTest extends TestCase {
 				'1.0.0'
 			);
 
-		Functions\expect( 'wp_localize_script' )
-			->once()
-			->with( 'jif-theme', 'jifBrandFrame', \Mockery::type( 'array' ) );
+		// The brand frame ring is pure CSS, so no asset URL is handed to the script.
+		Functions\expect( 'wp_localize_script' )->never();
 
 		$theme->enqueue_styles();
 	}

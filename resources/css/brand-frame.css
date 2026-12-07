@@ -1,12 +1,19 @@
 /*
- * Brand frame: a single ring SVG spinning around a square, circularly-cropped
- * stackable image, with staggered entrance animation.
+ * Brand frame: a CSS ring with a single notch cut out of it, spinning around a
+ * square, circularly-cropped stackable image, with staggered entrance
+ * animation.
  */
 
 .brand-frame-wrap {
 	--brand-frame-opacity: .75;
 	--brand-frame-image-opacity: 1;
 	--brand-frame-spin-duration: 20s;
+
+	/* The ring: a solid band with one notch, drawn entirely in CSS. */
+	--brand-frame-ring-color: #fff;
+	--brand-frame-ring-width: 3.5%;   /* band thickness, as a share of the radius */
+	--brand-frame-notch-size: 40deg;  /* how much of the ring is cut away */
+	--brand-frame-notch-angle: 45deg; /* where the notch starts, clockwise from top */
 
 	position: relative;
 	display: flex;
@@ -48,6 +55,27 @@
 	display: block;
 	width: 100%;
 	height: 100%;
+	border-radius: 50%;
+
+	/* The conic gradient leaves the notch transparent; the radial mask hollows
+	 * the disc into a band. Each edge gets a half-pixel / tenth-of-a-degree
+	 * feather so the lines render crisp rather than stair-stepped. */
+	background: conic-gradient(
+		from var(--brand-frame-notch-angle),
+		transparent 0 var(--brand-frame-notch-size),
+		var(--brand-frame-ring-color) calc(var(--brand-frame-notch-size) + 0.1deg) calc(360deg - 0.1deg),
+		transparent 360deg
+	);
+	-webkit-mask: radial-gradient(
+		farthest-side,
+		transparent calc(100% - var(--brand-frame-ring-width) - 0.5px),
+		#000 calc(100% - var(--brand-frame-ring-width))
+	);
+	mask: radial-gradient(
+		farthest-side,
+		transparent calc(100% - var(--brand-frame-ring-width) - 0.5px),
+		#000 calc(100% - var(--brand-frame-ring-width))
+	);
 }
 
 .brand-frame-wrap .brand-frame {

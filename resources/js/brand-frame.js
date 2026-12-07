@@ -1,5 +1,4 @@
 function initBrandFrames() {
-	var settings = window.jifBrandFrame || {};
 	var targets = document.querySelectorAll( '.brand-frame' );
 
 	if ( ! targets.length ) {
@@ -19,14 +18,13 @@ function initBrandFrames() {
 
 		target.parentNode.insertBefore( wrap, target );
 
-		var spin = document.createElement( 'img' );
+		// The ring itself is drawn entirely in CSS (see brand-frame.css).
+		var spin = document.createElement( 'span' );
 		spin.className = 'brand-frame-wrap__spin';
-		spin.src = settings.frame || '';
-		spin.alt = '';
-		spin.setAttribute( 'aria-hidden', 'true' );
 
 		var frame = document.createElement( 'span' );
 		frame.className = 'brand-frame-wrap__frame';
+		frame.setAttribute( 'aria-hidden', 'true' );
 		frame.appendChild( spin );
 
 		wrap.appendChild( target );

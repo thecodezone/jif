@@ -62,14 +62,6 @@ class Theme {
 			)
 		);
 
-		wp_localize_script(
-			'jif-theme',
-			'jifBrandFrame',
-			array(
-				'frame' => get_stylesheet_directory_uri() . '/assets/brand-ring.svg',
-			)
-		);
-
 		// While the Vite dev server is running there's no built file to inline, so
 		// fall back to enqueueing the critical CSS entry as a normal stylesheet.
 		if ( null === $this->vite->inline_css( 'resources/css/critical.css' ) ) {

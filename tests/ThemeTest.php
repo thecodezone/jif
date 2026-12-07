@@ -236,4 +236,39 @@ class ThemeTest extends TestCase {
 
 		new Theme( $this->make_vite_mock() );
 	}
+
+	/**
+	 * Build a Theme without running the constructor's hooks.
+	 *
+	 * @return Theme
+	 */
+	private function make_theme_without_hooks() {
+		$reflection = new \ReflectionClass( Theme::class );
+		return $reflection->newInstanceWithoutConstructor();
+	}
+
+	/**
+	 * Test that a brand-frame block is wrapped in the ring markup.
+	 */
+	public function test_wrap_brand_frame_wraps_brand_frame_blocks() {
+		$theme = $this->make_theme_without_hooks();
+		$html  = '<div class="stk-block-image brand-frame"><img src="a.jpg"></div>';
+
+		$result = $theme->wrap_brand_frame( $html, array( 'attrs' => array( 'className' => 'is-style-x brand-frame' ) ) );
+
+		$this->assertStringStartsWith( '<div class="brand-frame-wrap">' . $html, $result );
+		$this->assertStringContainsString( '<span class="brand-frame-wrap__frame" aria-hidden="true"><span class="brand-frame-wrap__spin">', $result );
+		$this->assertSame( 10, substr_count( $result, 'brand-frame-wrap__piece' ) );
+	}
+
+	/**
+	 * Test that other blocks pass through untouched.
+	 */
+	public function test_wrap_brand_frame_ignores_other_blocks() {
+		$theme = $this->make_theme_without_hooks();
+		$html  = '<p class="brand-frame-ish">Hello</p>';
+
+		$this->assertSame( $html, $theme->wrap_brand_frame( $html, array( 'attrs' => array( 'className' => 'brand-frame-ish' ) ) ) );
+		$this->assertSame( $html, $theme->wrap_brand_frame( $html, array( 'attrs' => array() ) ) );
+	}
 }

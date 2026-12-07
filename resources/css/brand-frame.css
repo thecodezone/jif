@@ -1,19 +1,28 @@
 /*
  * Brand frame: a CSS ring with a single notch cut out of it, spinning around a
- * square, circularly-cropped stackable image, with staggered entrance
- * animation.
+ * square, circularly-cropped stackable image.
  */
 
 .brand-frame-wrap {
 	--brand-frame-opacity: .75;
 	--brand-frame-image-opacity: 1;
-	--brand-frame-spin-duration: 20s;
+	--brand-frame-spin-duration: 20s; /* one full turn */
 
-	/* The ring: a solid band with one notch, drawn entirely in CSS. */
+	/* The ring: a band with one notch, drawn entirely in CSS. It fades in
+	 * from transparent at the notch's trailing edge and ends in a gold
+	 * arrowhead pointing into the gap. */
 	--brand-frame-ring-color: #fff;
-	--brand-frame-ring-width: 3.5%;   /* band thickness, as a share of the radius */
-	--brand-frame-notch-size: 40deg;  /* how much of the ring is cut away */
+	--brand-frame-ring-ratio: 0.04;   /* band thickness, as a share of the radius */
+	--brand-frame-notch-size: 12deg;  /* how much of the ring is cut away */
 	--brand-frame-notch-angle: 45deg; /* where the notch starts, clockwise from top */
+	--brand-frame-arrow-depth: 1;     /* arrowhead length, in band thicknesses */
+	--brand-frame-fade: 0.75;         /* the ring fades in from transparent at its trailing end, reaching full strength this share of the way round */
+
+	/* The trail behind the arrowhead: five arrows, the lead one gold, each
+	 * separated by an arrow-shaped cutout, in arrow-lengths. */
+	--brand-frame-accent-color: var(--theme-palette-color-10, #c6a532);
+	--brand-frame-trail-step: 1.2;    /* length of each solid arrow */
+	--brand-frame-trail-gap: 0.7;     /* width of each cutout */
 
 	position: relative;
 	display: flex;
@@ -46,82 +55,147 @@
 	width: 100%;
 	height: 100%;
 	transform: translate(0, -50%);
-	opacity: 0;
+	opacity: var(--brand-frame-opacity);
 	z-index: 2;
 	pointer-events: none;
 }
 
 .brand-frame-wrap__spin {
+	/* Geometry, all derived from the custom properties above. */
+	--_ratio: var(--brand-frame-ring-ratio);
+	--_mid: calc(1 - var(--_ratio) / 2); /* band centre line, as a share of the radius */
+	--_depth: calc(var(--brand-frame-arrow-depth) * var(--_ratio) / var(--_mid) * 1rad); /* arrow length, as an angle */
+	--_half: atan(calc(0.5 / var(--brand-frame-arrow-depth))); /* arrowhead half-angle */
+	--_start: var(--brand-frame-notch-angle);
+	--_end: calc(var(--brand-frame-notch-angle) + var(--brand-frame-notch-size));
+	--_step: calc(var(--brand-frame-trail-step) * var(--_depth));
+	--_gap: calc(var(--brand-frame-trail-gap) * var(--_depth));
+	--_trail: calc(5 * (var(--_step) + var(--_gap))); /* the whole arrow trail */
+	--_body-end: calc(var(--_start) - var(--_trail));
+	--_head: calc(var(--_body-end) + var(--_depth)); /* the body's own point */
+
+	/* The band: the disc hollowed by a radial gradient. */
+	--_band: radial-gradient(
+		farthest-side,
+		transparent calc(100% - var(--_ratio) * 100% - 0.5px),
+		#000 calc(100% - var(--_ratio) * 100%)
+	);
+
+	position: relative;
 	display: block;
 	width: 100%;
 	height: 100%;
-	border-radius: 50%;
 
-	/* The conic gradient leaves the notch transparent; the radial mask hollows
-	 * the disc into a band. Each edge gets a half-pixel / tenth-of-a-degree
-	 * feather so the lines render crisp rather than stair-stepped. */
-	background: conic-gradient(
-		from var(--brand-frame-notch-angle),
-		transparent 0 var(--brand-frame-notch-size),
-		var(--brand-frame-ring-color) calc(var(--brand-frame-notch-size) + 0.1deg) calc(360deg - 0.1deg),
-		transparent 360deg
-	);
-	-webkit-mask: radial-gradient(
-		farthest-side,
-		transparent calc(100% - var(--brand-frame-ring-width) - 0.5px),
-		#000 calc(100% - var(--brand-frame-ring-width))
-	);
-	mask: radial-gradient(
-		farthest-side,
-		transparent calc(100% - var(--brand-frame-ring-width) - 0.5px),
-		#000 calc(100% - var(--brand-frame-ring-width))
+	/* Keep the ring on its own GPU layer, drawn once and then only rotated,
+	 * so its gradient masks are never re-rasterised mid-spin. */
+	will-change: transform;
+	backface-visibility: hidden;
+}
+
+/* The body (::before) and its point (::after). The point is a wedge whose
+ * apex sits on the band's centre line and opens back along the ring, wide
+ * enough to span the band exactly one arrow-length behind its tip. */
+.brand-frame-wrap__spin::before,
+.brand-frame-wrap__spin::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--brand-frame-ring-color);
+	--_wedge: conic-gradient(
+		from calc(var(--_tip) - 90deg - var(--_depth) / 2 - var(--_half))
+		at calc(50% + 50% * var(--_mid) * sin(var(--_tip))) calc(50% - 50% * var(--_mid) * cos(var(--_tip))),
+		#000 0 calc(2 * var(--_half)),
+		transparent 0
 	);
 }
+
+/* The ring itself: the band, faded along its length and stopped short of the
+ * arrow trail. It spins with the ring, so the fade turns with it. */
+.brand-frame-wrap__spin::before {
+	--_body: calc(360deg - var(--brand-frame-notch-size) - var(--_trail));
+	mask:
+		conic-gradient(
+			from var(--_end),
+			transparent 0,
+			#000 calc(var(--_body) * var(--brand-frame-fade)) var(--_body),
+			transparent 0
+		),
+		var(--_band);
+	mask-composite: intersect;
+}
+
+/* The point on the body's leading edge, where the trail begins: the wedge, kept to the head's sector
+ * (reaching a degree back into the band so there is no seam) and to the
+ * band's width. */
+.brand-frame-wrap__spin::after {
+	--_tip: var(--_head);
+	mask:
+		var(--_band),
+		conic-gradient(from calc(var(--_body-end) - 1deg), #000 0 calc(var(--_depth) + 1deg), transparent 0),
+		var(--_wedge);
+	mask-composite: intersect, intersect, add;
+}
+
+/* The trail: ten arrow-shaped pieces end to end, each with a V cut into
+ * its trailing edge and a point on its leading edge, so they nest exactly.
+ * The lead arrow, in gold, is the arrowhead into the notch. A piece's shape is
+ * its own sector of the band, less the tail wedge, keeping only the head
+ * wedge within the head's sector. */
+.brand-frame-wrap__piece {
+	--_to: calc(var(--_start) - var(--_s) * var(--_step) - var(--_g) * var(--_gap)); /* base of the point */
+	--_from: calc(var(--_to) - var(--_len));                                       /* tips of the V */
+	--_ht: calc(var(--_to) + var(--_depth));
+	--_tt: calc(var(--_from) + var(--_depth));
+	--_len: var(--_step);
+
+	position: absolute;
+	inset: 0;
+	background: var(--brand-frame-ring-color);
+	mask:
+		var(--_band),
+		conic-gradient(from var(--_from), #000 0 calc(var(--_len) + var(--_depth)), transparent 0),
+		conic-gradient(
+			from calc(var(--_tt) - 90deg - var(--_depth) / 2 - var(--_half))
+			at calc(50% + 50% * var(--_mid) * sin(var(--_tt))) calc(50% - 50% * var(--_mid) * cos(var(--_tt))),
+			transparent 0 calc(2 * var(--_half)),
+			#000 0
+		),
+		conic-gradient(from var(--_to), transparent 0 var(--_depth), #000 0),
+		conic-gradient(
+			from calc(var(--_ht) - 90deg - var(--_depth) / 2 - var(--_half))
+			at calc(50% + 50% * var(--_mid) * sin(var(--_ht))) calc(50% - 50% * var(--_mid) * cos(var(--_ht))),
+			#000 0 calc(2 * var(--_half)),
+			transparent 0
+		);
+	mask-composite: intersect, intersect, intersect, add, add;
+}
+
+/* From the arrowhead back: the gold arrow, a clear cutout, then white
+ * arrows with cutouts between them, clear at first and then filling in a
+ * quarter more each time, fading into the solid ring. */
+.brand-frame-wrap__piece:nth-child(1)  { --_s: 0; --_g: 0; background: var(--brand-frame-accent-color); }
+.brand-frame-wrap__piece:nth-child(2)  { --_s: 1; --_g: 0; --_len: var(--_gap); opacity: 0; }
+.brand-frame-wrap__piece:nth-child(3)  { --_s: 1; --_g: 1; }
+.brand-frame-wrap__piece:nth-child(4)  { --_s: 2; --_g: 1; --_len: var(--_gap); opacity: 0; }
+.brand-frame-wrap__piece:nth-child(5)  { --_s: 2; --_g: 2; }
+.brand-frame-wrap__piece:nth-child(6)  { --_s: 3; --_g: 2; --_len: var(--_gap); opacity: .25; }
+.brand-frame-wrap__piece:nth-child(7)  { --_s: 3; --_g: 3; }
+.brand-frame-wrap__piece:nth-child(8)  { --_s: 4; --_g: 3; --_len: var(--_gap); opacity: .5; }
+.brand-frame-wrap__piece:nth-child(9)  { --_s: 4; --_g: 4; }
+.brand-frame-wrap__piece:nth-child(10) { --_s: 5; --_g: 4; --_len: var(--_gap); opacity: .75; }
 
 .brand-frame-wrap .brand-frame {
 	position: relative;
 	z-index: 1;
-	opacity: 0;
-	transform: translateY(24px);
+	opacity: var(--brand-frame-image-opacity);
 	mix-blend-mode: multiply;
 }
 
-/* Entrance animation, staggered: frame, then center image. */
+/* No entrance: the ring simply spins from page load, pivoting around its own
+ * centre. */
 
-.brand-frame-wrap.is-visible .brand-frame-wrap__frame {
-	animation: brand-frame-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0s forwards;
-}
-
-.brand-frame-wrap.is-visible .brand-frame {
-	animation: brand-frame-in-center 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
-}
-
-/* Continuous rotation, once the frame has entered, pivoting around its own center. */
-
-.brand-frame-wrap.is-visible .brand-frame-wrap__spin {
-	animation: brand-frame-spin-cw var(--brand-frame-spin-duration) linear 1.2s infinite;
-}
-
-@keyframes brand-frame-in {
-	from {
-		opacity: 0;
-		transform: translate(0, -50%) scale(0.94);
-	}
-	to {
-		opacity: var(--brand-frame-opacity);
-		transform: translate(0, -50%) scale(1);
-	}
-}
-
-@keyframes brand-frame-in-center {
-	from {
-		opacity: 0;
-		transform: translateY(24px);
-	}
-	to {
-		opacity: var(--brand-frame-image-opacity);
-		transform: translateY(0);
-	}
+.brand-frame-wrap__spin {
+	animation: brand-frame-spin-cw var(--brand-frame-spin-duration) linear infinite;
 }
 
 @keyframes brand-frame-spin-cw {
@@ -134,19 +208,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.brand-frame-wrap__frame {
-		opacity: var(--brand-frame-opacity);
-		transform: none;
-		animation: none !important;
-	}
-
-	.brand-frame-wrap .brand-frame {
-		opacity: var(--brand-frame-image-opacity);
-		transform: none;
-		animation: none !important;
-	}
-
 	.brand-frame-wrap__spin {
-		animation: none !important;
+		animation: none;
 	}
 }

@@ -21,7 +21,6 @@
 	/* The trail behind the arrowhead: five arrows, the lead one gold, each
 	 * separated by an arrow-shaped cutout, in arrow-lengths. */
 	--brand-frame-accent-color: var(--theme-palette-color-10, #c6a532);
-	--brand-frame-cutout-color: var(--theme-palette-color-1, #0c1488); /* navy, so cutouts read over light photos too */
 	--brand-frame-trail-step: 1.2;    /* length of each solid arrow */
 	--brand-frame-trail-gap: 0.7;     /* width of each cutout */
 
@@ -188,21 +187,20 @@
 	mask-composite: intersect, intersect, intersect, add, add;
 }
 
-/* From the arrowhead back: the gold arrow, then white arrows with navy
- * cutouts between them. The cutouts are filled with navy rather than left
- * see-through, so they read over a light photo as well as a dark one: solid
- * at first, then fading a quarter each time into the solid ring. */
-.brand-frame-wrap__piece:nth-child(2n) { --_len: var(--_gap); background: var(--brand-frame-cutout-color); }
+/* From the arrowhead back: the gold arrow, then white arrows with
+ * see-through cutouts between them, clear at first and then filling in a
+ * quarter more each time, fading into the solid ring. */
+.brand-frame-wrap__piece:nth-child(2n) { --_len: var(--_gap); }
 .brand-frame-wrap__piece:nth-child(1)  { --_s: 0; --_g: 0; background: var(--brand-frame-accent-color); }
-.brand-frame-wrap__piece:nth-child(2)  { --_s: 1; --_g: 0; }
+.brand-frame-wrap__piece:nth-child(2)  { --_s: 1; --_g: 0; opacity: 0; }
 .brand-frame-wrap__piece:nth-child(3)  { --_s: 1; --_g: 1; }
-.brand-frame-wrap__piece:nth-child(4)  { --_s: 2; --_g: 1; }
+.brand-frame-wrap__piece:nth-child(4)  { --_s: 2; --_g: 1; opacity: 0; }
 .brand-frame-wrap__piece:nth-child(5)  { --_s: 2; --_g: 2; }
-.brand-frame-wrap__piece:nth-child(6)  { --_s: 3; --_g: 2; opacity: .75; }
+.brand-frame-wrap__piece:nth-child(6)  { --_s: 3; --_g: 2; opacity: .25; }
 .brand-frame-wrap__piece:nth-child(7)  { --_s: 3; --_g: 3; }
 .brand-frame-wrap__piece:nth-child(8)  { --_s: 4; --_g: 3; opacity: .5; }
 .brand-frame-wrap__piece:nth-child(9)  { --_s: 4; --_g: 4; }
-.brand-frame-wrap__piece:nth-child(10) { --_s: 5; --_g: 4; opacity: .25; }
+.brand-frame-wrap__piece:nth-child(10) { --_s: 5; --_g: 4; opacity: .75; }
 
 .brand-frame-wrap .brand-frame {
 	position: relative;

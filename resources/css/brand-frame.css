@@ -42,10 +42,24 @@
 	overflow: hidden;
 }
 
-.brand-frame-wrap .stk-img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
+/* The image always fills the circle, so it is framed the same at every size.
+ * Stackable's own width/height (fixed px), fit and zoom would otherwise stay
+ * at their desktop values and crop far into the photo as the circle shrinks
+ * on smaller screens; the block's focal point (object-position) still
+ * applies. The extra class outweighs Stackable's !important block rules. */
+.brand-frame-wrap .brand-frame,
+.brand-frame-wrap .brand-frame figure,
+.brand-frame-wrap .brand-frame .stk-img-wrapper {
+	width: 100% !important;
+	height: 100% !important;
+	margin: 0;
+}
+
+.brand-frame-wrap .brand-frame .stk-img-wrapper img {
+	width: 100% !important;
+	height: 100% !important;
+	object-fit: cover !important;
+	transform: none !important;
 }
 
 .brand-frame-wrap .wp-block-stackable-image {
